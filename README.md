@@ -13,10 +13,10 @@ This is not a generic WireGuard / OpenVPN / Tailscale widget. It drives Ivanti's
 ## Install
 
 ```sh
-omarchy plugin add https://github.com/reinierbutot/omarchy-pulse-secure-ivant.git --enable
+omarchy plugin add https://github.com/reinierbutot/omarchy-pulse-secure-ivanti.git --enable
 ```
 
-The widget lands on the right of the bar. Move it with `omarchy bar move reinier.pulse-secure-ivant --section right`.
+The widget lands on the right of the bar. Move it with `omarchy bar move reinier.pulse-secure-ivanti --section right`.
 
 ## Sign in
 
@@ -49,7 +49,7 @@ Password is not a widget setting.
 ## Remove
 
 ```bash
-omarchy plugin remove reinier.pulse-secure-ivant
+omarchy plugin remove reinier.pulse-secure-ivanti
 ```
 
 Optionally clear the keyring entry:

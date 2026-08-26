@@ -8,8 +8,8 @@ import qs.Ui
 
 Panel {
   id: root
-  moduleName: "reinier.pulse-secure-ivant"
-  ipcTarget: "reinier.pulse-secure-ivant"
+  moduleName: "reinier.pulse-secure-ivanti"
+  ipcTarget: "reinier.pulse-secure-ivanti"
   manageIpc: false
 
   property bool editingAccount: false
