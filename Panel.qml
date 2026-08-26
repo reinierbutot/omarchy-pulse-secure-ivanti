@@ -165,13 +165,8 @@ Panel {
     bar: root.bar
     tooltipText: vpn.configured ? (root.heroTitle + " \u00b7 " + vpn.statusText) : "Pulse Secure \u00b7 Sign in"
     iconComponent: Component {
-      Text {
-        text: vpn.active ? "\uDB86\uDE79" : "\uDB86\uDE78"
-        color: root.barIconColor
-        font.family: root.fontFamily
-        font.pixelSize: Style.space(11)
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
+      PalmIcon {
+        opacity: vpn.active ? 1.0 : 0.4
       }
     }
     onPressed: function(buttonCode) {
@@ -240,11 +235,9 @@ Panel {
               fontFamily: root.fontFamily
               iconOpacity: vpn.active ? 1.0 : 0.4
               iconComponent: Component {
-                Text {
-                  text: vpn.active ? "\uDB86\uDE79" : "\uDB86\uDE78"
-                  color: root.iconColor
-                  font.family: root.fontFamily
-                  font.pixelSize: Style.font.display
+                PalmIcon {
+                  width: Style.font.display
+                  height: Style.font.display
                 }
               }
 

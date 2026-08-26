@@ -18,6 +18,8 @@ omarchy plugin add https://github.com/reinierbutot/omarchy-pulse-secure-ivanti.g
 
 The widget lands on the right of the bar. Move it with `omarchy bar move reinier.pulse-secure-ivanti --section right`.
 
+The bar and panel mark is Twemoji 🫴 (U+1FAF4), [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 ## Sign in
 
 The first click opens a sign-in form. Fill in:
