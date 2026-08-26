@@ -1,0 +1,345 @@
+#!/usr/bin/env bash
+# Pulse Secure helper for the reinier.vpn Omarchy plugin.
+# Success is always "the Pulse tun matches the requested state", never a sleep.
+set -eu
+set +o pipefail
+
+LAUNCHER="/opt/pulsesecure/bin/pulselauncher"
+SECRET_PLUGIN="reinier.vpn"
+POLL_SEC="0.2"
+CONNECT_TIMEOUT_SEC=20
+DISCONNECT_TIMEOUT_SEC=20
+TERM_GRACE_SEC=2
+
+usage() {
+  echo "Usage: vpn status [server]" >&2
+  echo "       vpn connect <server> <user> [--save] [--label <name>]" >&2
+  echo "       vpn disconnect [server]" >&2
+  echo "       vpn password-status [server]" >&2
+  echo "       vpn store-password <server> [label]" >&2
+  echo "       vpn clear-password <server>" >&2
+  exit 2
+}
+
+emit() {
+  TUN_UP="${1:-0}" TUN_IP="${2:-}" IFACE="${3:-}" PID="${4:-0}" \
+  OK="${5:-}" ERROR="${6:-}" NEEDSPW="${7:-}" SAVED="${8:-}" \
+  INSTALLED="$([ -x "$LAUNCHER" ] && echo 1 || echo 0)" \
+  python3 - <<'PY'
+import json, os
+d = {
+    "tunUp": os.environ.get("TUN_UP") == "1",
+    "tunnelIp": os.environ.get("TUN_IP", ""),
+    "iface": os.environ.get("IFACE", ""),
+    "pid": int(os.environ.get("PID") or 0),
+    "installed": os.environ.get("INSTALLED") == "1",
+}
+ok = os.environ.get("OK", "")
+if ok != "":
+    d["ok"] = ok == "1"
+err = os.environ.get("ERROR", "")
+if err:
+    d["error"] = err
+if os.environ.get("NEEDSPW") == "1":
+    d["needsPassword"] = True
+saved = os.environ.get("SAVED", "")
+if saved != "":
+    d["saved"] = saved == "1"
+print(json.dumps(d, separators=(",", ":")))
+PY
+}
+
+now_sec() {
+  date +%s
+}
+
+# Pulse uses a tunN device. Skip known non-Pulse names even if they ever
+# match tun* (tailscale is tailscale0 today, listed anyway).
+is_skipped_iface() {
+  case "$1" in
+    tailscale0|docker*|virbr*|cni*|flannel*|wg[0-9]*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+# Sets TUN_UP (0/1), TUN_IP, IFACE from the first Pulse-like tun with IPv4.
+read_tun() {
+  TUN_UP=0
+  TUN_IP=""
+  IFACE=""
+  local line iface rest ip
+  while IFS= read -r line; do
+    iface="${line#*: }"
+    iface="${iface%% *}"
+    case "$iface" in
+      tun*) ;;
+      *) continue ;;
+    esac
+    if is_skipped_iface "$iface"; then
+      continue
+    fi
+    rest="${line#*inet }"
+    ip="${rest%%/*}"
+    ip="${ip%% *}"
+    case "$ip" in
+      [0-9]*.[0-9]*.[0-9]*.[0-9]*)
+        TUN_UP=1
+        TUN_IP="$ip"
+        IFACE="$iface"
+        return 0
+        ;;
+    esac
+  done < <(ip -o -4 addr show 2>/dev/null || true)
+}
+
+# PIDs of pulselauncher whose cmdline contains $1 (server), or all if $1 empty.
+# Prints one PID per line.
+launcher_pids() {
+  local server="${1:-}"
+  local pid cmd
+  for pid in $(pgrep -x pulselauncher 2>/dev/null || true); do
+    [ -r "/proc/$pid/cmdline" ] || continue
+    cmd="$(tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null || true)"
+    if [ -z "$server" ] || [[ "$cmd" == *"$server"* ]]; then
+      printf '%s\n' "$pid"
+    fi
+  done
+}
+
+first_pid() {
+  local pid
+  pid="$(launcher_pids "${1:-}" | head -n 1 || true)"
+  if [ -n "${pid:-}" ]; then
+    printf '%s\n' "$pid"
+  else
+    printf '0\n'
+  fi
+}
+
+snapshot_fields() {
+  read_tun
+  PID="$(first_pid "${1:-}")"
+}
+
+emit_snapshot() {
+  snapshot_fields "${1:-}"
+  emit "$TUN_UP" "$TUN_IP" "$IFACE" "$PID" "${2:-}" "${3:-}" "${4:-}" "${5:-}"
+}
+
+secret_label() {
+  local name="${1:-}"
+  if [ -n "$name" ]; then
+    printf 'VPN %s' "$name"
+  else
+    printf 'VPN'
+  fi
+}
+
+lookup_password() {
+  local server="${1:-}"
+  if [ -z "$server" ]; then
+    return 0
+  fi
+  secret-tool lookup plugin "$SECRET_PLUGIN" server "$server" 2>/dev/null || true
+}
+
+store_password() {
+  local server="$1" name="${2:-}" pw="$3"
+  printf '%s' "$pw" | secret-tool store --label="$(secret_label "$name")" plugin "$SECRET_PLUGIN" server "$server"
+}
+
+clear_password() {
+  local server="${1:-}"
+  if [ -z "$server" ]; then
+    return 0
+  fi
+  secret-tool clear plugin "$SECRET_PLUGIN" server "$server" 2>/dev/null || true
+}
+
+cmd_password_status() {
+  local server="${1:-}"
+  local pw=""
+  if [ -n "$server" ]; then
+    pw="$(lookup_password "$server")"
+  fi
+  if [ -n "$pw" ]; then
+    emit 0 "" "" 0 "" "" "" 1
+  else
+    emit 0 "" "" 0 "" "" "" 0
+  fi
+}
+
+cmd_store_password() {
+  local server="${1:-}" name="${2:-}"
+  local pw=""
+  if [ -z "$server" ]; then
+    usage
+  fi
+  IFS= read -r pw || true
+  if [ -z "$pw" ]; then
+    emit_snapshot "$server" 0 "No password given"
+    exit 1
+  fi
+  if ! store_password "$server" "$name" "$pw"; then
+    emit_snapshot "$server" 0 "Could not store password in the keyring"
+    exit 1
+  fi
+  emit_snapshot "$server" 1 "" "" 1
+}
+
+cmd_clear_password() {
+  local server="${1:-}"
+  if [ -z "$server" ]; then
+    usage
+  fi
+  clear_password "$server"
+  emit_snapshot "$server" 1 "" "" 0
+}
+
+start_launcher() {
+  local server="$1" user="$2" pw="$3"
+  if [ ! -x "$LAUNCHER" ]; then
+    emit_snapshot "$server" 0 "Pulse Secure is not installed"
+    exit 1
+  fi
+  # Empty stdin matches the previous connect.sh <<< "" handshake.
+  # Password has to be an argv of pulselauncher; keep it off this helper's argv.
+  setsid "$LAUNCHER" -U "$server" -u "$user" -p "$pw" </dev/null >/dev/null 2>&1 &
+}
+
+wait_until_tun() {
+  local want="$1" server="$2" timeout_sec="$3"
+  local deadline
+  deadline="$(($(now_sec) + timeout_sec))"
+  while [ "$(now_sec)" -lt "$deadline" ]; do
+    snapshot_fields "$server"
+    if [ "$TUN_UP" -eq "$want" ]; then
+      return 0
+    fi
+    sleep "$POLL_SEC"
+  done
+  snapshot_fields "$server"
+  [ "$TUN_UP" -eq "$want" ]
+}
+
+cmd_connect() {
+  local server="" user="" save="" name=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --save) save=1; shift ;;
+      --label)
+        name="${2:-}"
+        if [ $# -lt 2 ]; then usage; fi
+        shift 2
+        ;;
+      --label=*) name="${1#--label=}"; shift ;;
+      -*) usage ;;
+      *)
+        if [ -z "$server" ]; then
+          server="$1"
+        elif [ -z "$user" ]; then
+          user="$1"
+        else
+          usage
+        fi
+        shift
+        ;;
+    esac
+  done
+
+  local pw=""
+  if [ -z "$server" ] || [ -z "$user" ]; then
+    usage
+  fi
+
+  # Read stdin before any other work so Quickshell's onStarted write is not
+  # racing a status probe.
+  if [ -n "$save" ]; then
+    IFS= read -r pw || true
+    if [ -z "$pw" ]; then
+      emit_snapshot "$server" 0 "No password given" 1
+      exit 1
+    fi
+    if ! store_password "$server" "$name" "$pw"; then
+      emit_snapshot "$server" 0 "Could not store password in the keyring"
+      exit 1
+    fi
+  else
+    pw="$(lookup_password "$server")"
+    if [ -z "$pw" ]; then
+      emit_snapshot "$server" 0 "" 1
+      exit 1
+    fi
+  fi
+
+  snapshot_fields "$server"
+  if [ "$TUN_UP" -eq 1 ]; then
+    emit "$TUN_UP" "$TUN_IP" "$IFACE" "$PID" 1
+    exit 0
+  fi
+
+  start_launcher "$server" "$user" "$pw"
+  pw=""
+
+  if wait_until_tun 1 "$server" "$CONNECT_TIMEOUT_SEC"; then
+    emit "$TUN_UP" "$TUN_IP" "$IFACE" "$PID" 1
+    exit 0
+  fi
+
+  emit "$TUN_UP" "$TUN_IP" "$IFACE" "$PID" 0 "Connection failed. Check password."
+  exit 1
+}
+
+signal_launchers() {
+  local sig="$1" server="${2:-}"
+  local pid
+  while IFS= read -r pid; do
+    [ -n "$pid" ] || continue
+    kill "-$sig" "$pid" 2>/dev/null || true
+  done < <(launcher_pids "$server")
+}
+
+cmd_disconnect() {
+  local server="${1:-}"
+  local grace_deadline
+
+  snapshot_fields "$server"
+  if [ "$TUN_UP" -eq 0 ]; then
+    signal_launchers TERM "$server"
+    emit "$TUN_UP" "$TUN_IP" "$IFACE" 0 1
+    exit 0
+  fi
+
+  signal_launchers TERM "$server"
+  grace_deadline="$(($(now_sec) + TERM_GRACE_SEC))"
+  while [ "$(now_sec)" -lt "$grace_deadline" ]; do
+    snapshot_fields "$server"
+    if [ "$TUN_UP" -eq 0 ]; then
+      emit "$TUN_UP" "$TUN_IP" "$IFACE" 0 1
+      exit 0
+    fi
+    sleep "$POLL_SEC"
+  done
+
+  signal_launchers KILL "$server"
+
+  if wait_until_tun 0 "$server" "$DISCONNECT_TIMEOUT_SEC"; then
+    emit "$TUN_UP" "$TUN_IP" "$IFACE" 0 1
+    exit 0
+  fi
+
+  emit "$TUN_UP" "$TUN_IP" "$IFACE" "$PID" 0 "Disconnect timed out"
+  exit 1
+}
+
+cmd="${1:-}"
+shift || true
+case "$cmd" in
+  status) emit_snapshot "${1:-}" ;;
+  connect) cmd_connect "$@" ;;
+  disconnect) cmd_disconnect "${1:-}" ;;
+  password-status) cmd_password_status "${1:-}" ;;
+  store-password) cmd_store_password "${1:-}" "${2:-}" ;;
+  clear-password) cmd_clear_password "${1:-}" ;;
+  *) usage ;;
+esac
