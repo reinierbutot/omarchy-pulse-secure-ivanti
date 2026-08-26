@@ -1,23 +1,25 @@
 #!/usr/bin/env bash
-# Pulse Secure helper for the reinier.vpn Omarchy plugin.
+# Pulse Secure helper for the reinier.pulse-secure-ivanti Omarchy plugin.
 # Success is always "the Pulse tun matches the requested state", never a sleep.
 set -eu
 set +o pipefail
 
 LAUNCHER="/opt/pulsesecure/bin/pulselauncher"
-SECRET_PLUGIN="reinier.vpn"
+SECRET_PLUGIN="reinier.pulse-secure-ivanti"
 POLL_SEC="0.2"
 CONNECT_TIMEOUT_SEC=20
 DISCONNECT_TIMEOUT_SEC=20
 TERM_GRACE_SEC=2
 
 usage() {
-  echo "Usage: vpn status [server]" >&2
-  echo "       vpn connect <server> <user> [--save] [--label <name>]" >&2
-  echo "       vpn disconnect [server]" >&2
-  echo "       vpn password-status [server]" >&2
-  echo "       vpn store-password <server> [label]" >&2
-  echo "       vpn clear-password <server>" >&2
+  local prog
+  prog="$(basename "$0")"
+  echo "Usage: $prog status [server]" >&2
+  echo "       $prog connect <server> <user> [--save] [--label <name>]" >&2
+  echo "       $prog disconnect [server]" >&2
+  echo "       $prog password-status [server]" >&2
+  echo "       $prog store-password <server> [label]" >&2
+  echo "       $prog clear-password <server>" >&2
   exit 2
 }
 

@@ -55,5 +55,5 @@ omarchy plugin remove reinier.pulse-secure-ivanti
 Optionally clear the keyring entry:
 
 ```bash
-secret-tool clear plugin reinier.vpn server <your-server>
+secret-tool clear plugin reinier.pulse-secure-ivanti server <your-server>
 ```

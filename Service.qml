@@ -44,7 +44,7 @@ Item {
     var url = String(Qt.resolvedUrl("."))
     return url.replace(/^file:\/\//, "").replace(/\/$/, "")
   }
-  readonly property string helperPath: pluginDir + "/bin/vpn"
+  readonly property string helperPath: pluginDir + "/bin/pulse-secure-ivanti"
 
   function setting(name, fallback) {
     var value = settings ? settings[name] : undefined
