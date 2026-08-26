@@ -19,8 +19,6 @@ Panel {
   readonly property color dim: Qt.darker(foreground, 1.55)
   readonly property color urgent: bar ? bar.urgent : Color.urgent
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
-  readonly property color iconColor: vpn.active ? foreground : dim
-  readonly property color barIconColor: vpn.active ? barForeground : Qt.darker(barForeground, 1.8)
   readonly property bool busy: vpn.busy
   readonly property bool showLogin: !vpn.connecting && !vpn.disconnecting && !vpn.checkingPassword && (
     !vpn.configured || editingAccount || (vpn.needsPassword && !vpn.active)
