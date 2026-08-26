@@ -1,4 +1,4 @@
-# VPN — Omarchy bar widget
+# Pulse Secure — Omarchy bar widget
 
 Pulse Secure / Ivanti VPN for the Omarchy bar. Click the icon, sign in once, and the panel shows live tunnel status for that account.
 
@@ -13,10 +13,10 @@ This is not a generic WireGuard / OpenVPN / Tailscale widget. It drives Ivanti's
 ## Install
 
 ```sh
-omarchy plugin add https://github.com/reinierbutot/omarchy-vpn.git --enable
+omarchy plugin add https://github.com/reinierbutot/omarchy-pulse-secure-ivant.git --enable
 ```
 
-The widget lands on the right of the bar. Move it with `omarchy bar move reinier.vpn --section right`.
+The widget lands on the right of the bar. Move it with `omarchy bar move reinier.pulse-secure-ivant --section right`.
 
 ## Sign in
 
@@ -49,7 +49,7 @@ Password is not a widget setting.
 ## Remove
 
 ```bash
-omarchy plugin remove reinier.vpn
+omarchy plugin remove reinier.pulse-secure-ivant
 ```
 
 Optionally clear the keyring entry:

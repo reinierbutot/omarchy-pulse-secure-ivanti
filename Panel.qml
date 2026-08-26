@@ -8,8 +8,8 @@ import qs.Ui
 
 Panel {
   id: root
-  moduleName: "reinier.vpn"
-  ipcTarget: "reinier.vpn"
+  moduleName: "reinier.pulse-secure-ivant"
+  ipcTarget: "reinier.pulse-secure-ivant"
   manageIpc: false
 
   property bool editingAccount: false
@@ -28,7 +28,7 @@ Panel {
 
   readonly property string heroTitle: {
     var name = String(vpn.displayName || "").trim()
-    if (name === "") return "VPN"
+    if (name === "") return "Pulse Secure"
     if (/vpn/i.test(name)) return name
     return name + " VPN"
   }
@@ -163,7 +163,7 @@ Panel {
     id: button
     anchors.fill: parent
     bar: root.bar
-    tooltipText: vpn.configured ? (root.heroTitle + " \u00b7 " + vpn.statusText) : "VPN \u00b7 Sign in"
+    tooltipText: vpn.configured ? (root.heroTitle + " \u00b7 " + vpn.statusText) : "Pulse Secure \u00b7 Sign in"
     iconComponent: Component {
       Text {
         text: vpn.active ? "\uDB86\uDE79" : "\uDB86\uDE78"
