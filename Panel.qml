@@ -449,28 +449,6 @@ Panel {
 
             PanelSeparator { foreground: root.foreground }
 
-            CursorSurface {
-              width: parent.width
-              foreground: root.foreground
-              implicitHeight: connectBtn.implicitHeight + Style.spacing.xl
-
-              MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.toggleConnect()
-              }
-
-              Text {
-                id: connectBtn
-                anchors.centerIn: parent
-                text: vpn.displayName !== "" ? "Connect to " + vpn.displayName : "Connect"
-                color: root.foreground
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.body
-                font.bold: true
-              }
-            }
-
             DetailRow { visible: vpn.displayName !== ""; label: "Name"; value: vpn.displayName }
             DetailRow { label: "Server"; value: vpn.server }
             DetailRow { label: "Username"; value: vpn.username }
