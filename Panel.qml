@@ -559,40 +559,6 @@ Panel {
               }
             }
           }
-
-          PanelSeparator { foreground: root.foreground }
-
-          CursorSurface {
-            width: parent.width
-            foreground: root.foreground
-            implicitHeight: refreshRow.implicitHeight + Style.spacing.lg
-
-            MouseArea {
-              anchors.fill: parent
-              cursorShape: Qt.PointingHandCursor
-              onClicked: vpn.refresh()
-            }
-
-            Row {
-              id: refreshRow
-              anchors.centerIn: parent
-              spacing: Style.space(6)
-
-              Text {
-                text: "\uF0450"
-                color: vpn.connecting ? root.foreground : root.dim
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.caption
-              }
-
-              Text {
-                text: "Refresh"
-                color: root.dim
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.caption
-              }
-            }
-          }
         }
       }
     }
