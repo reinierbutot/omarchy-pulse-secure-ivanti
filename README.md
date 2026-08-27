@@ -2,6 +2,9 @@
 
 Pulse Secure / Ivanti VPN for the Omarchy bar. Click the icon, sign in once, and the panel shows live tunnel status for that account.
 
+> [!IMPORTANT]
+> This is an unofficial community plugin. It is not affiliated with, sponsored by, or endorsed by Ivanti or Pulse Secure.
+
 This is not a generic WireGuard / OpenVPN / Tailscale widget. It drives Ivanti's `pulselauncher`.
 
 ## Requirements
@@ -17,8 +20,6 @@ omarchy plugin add https://github.com/reinierbutot/omarchy-pulse-secure-ivanti.g
 ```
 
 The widget lands on the right of the bar. Move it with `omarchy bar move reinier.pulse-secure-ivanti --section right`.
-
-The bar and panel mark is Twemoji 🫴 (U+1FAF4), [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 ## Sign in
 
@@ -59,3 +60,14 @@ Optionally clear the keyring entry:
 ```bash
 secret-tool clear plugin reinier.pulse-secure-ivanti server <your-server>
 ```
+
+## License
+
+[MIT](LICENSE)
+
+## Credits and trademarks
+
+- Pulse Secure, Pulse Connect Secure, and Ivanti are trademarks or registered trademarks of Ivanti, Inc. in the United States and/or other countries. This project is an unofficial community plugin and is not affiliated with, sponsored by, or endorsed by Ivanti or Pulse Secure.
+- The bar and panel mark is Twemoji 🫴 (U+1FAF4), [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+Marketplace approval lists the plugin; it is not a security review. Review the source and the documented commands before installing it.
