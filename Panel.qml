@@ -27,8 +27,7 @@ Panel {
   readonly property string heroTitle: {
     var name = String(vpn.displayName || "").trim()
     if (name === "") return "Pulse Secure"
-    if (/vpn/i.test(name)) return name
-    return name + " VPN"
+    return name
   }
 
   readonly property string heroPhrase: {
